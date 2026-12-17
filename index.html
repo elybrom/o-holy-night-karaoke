@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14121f">
+<link rel="icon" href="data:,">
+<title>O Holy Night · Grabar mi voz</title>
+<style>
+:root{--bg:#14121f;--card:#1f1c30;--txt:#f4f1ff;--mut:#a39fbd;--hi:#ffd166;--rec:#ef476f;--ok:#06d6a0;--acc:#8e7dff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:14px 16px calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--mut);font-size:15px;margin:0 0 12px}
+.tip{background:#2a2545;border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.35;margin-bottom:12px}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;border-radius:10px;padding:12px 6px;font-size:15px;font-weight:600;background:transparent;color:var(--mut)}
+.seg button.on{background:var(--acc);color:#fff}
+.seg button:disabled{opacity:.5}
+#stage{background:var(--card);border-radius:18px;padding:16px 14px;min-height:260px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+#sec{color:var(--acc);font-weight:700;font-size:15px;letter-spacing:.04em;text-transform:uppercase;min-height:20px}
+#cur{font-size:34px;line-height:1.25;font-weight:800;margin:14px 0 10px;min-height:86px}
+#cur span{color:#6f6a8c;transition:color .08s}
+#cur span.done{color:var(--txt)}
+#cur span.now{color:var(--hi)}
+#nxt{font-size:21px;color:var(--mut);min-height:54px;line-height:1.3}
+#bar{height:8px;background:#2f2a48;border-radius:6px;overflow:hidden;margin-top:12px;visibility:hidden}
+#bar div{height:100%;width:0;background:var(--hi)}
+#time{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin:10px 2px 0}
+#prog{width:100%;height:6px;background:#2f2a48;border-radius:4px;overflow:hidden}
+#prog div{height:100%;width:0;background:var(--acc)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.btns button,.big{border:0;border-radius:16px;padding:18px 10px;font-size:19px;font-weight:700;color:#fff;background:#3a3459}
+.big{width:100%;margin-top:14px}
+#bRec{background:var(--rec);grid-column:1/-1;font-size:22px;padding:22px}
+#bStop{background:#5a5478;grid-column:1/-1;font-size:22px;padding:22px}
+#bShare{background:var(--ok);color:#0c2b22;grid-column:1/-1}
+button:disabled{opacity:.45}
+.hide{display:none!important}
+#take{margin-top:14px;background:var(--card);border-radius:16px;padding:14px}
+#take audio{width:100%;margin-top:6px}
+#recb{background:#3b1626;color:#ffd0dc;border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:17px;margin-bottom:10px}
+#msg{color:var(--mut);font-size:14px;margin-top:10px;text-align:center;min-height:18px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--rec);margin-right:6px;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.2}}
+</style>
+</head>
+<body>
+<main>
+<h1>O Holy Night · Solo</h1>
+<p class="sub">Canta con la letra y graba tu voz</p>
+<div class="tip">🎧 <b>Ponte audífonos</b> para que solo se grabe tu voz (sin la pista). Al picar <b>Grabar</b>, la canción empieza desde el inicio con el click.</div>
+
+<div class="seg" id="seg">
+  <button data-src="guia.mp3" class="on">Pista + click + melodía guía</button>
+  <button data-src="pista.mp3">Pista + click</button>
+</div>
+
+<div id="recb" class="hide"><span class="dot"></span>Grabando tu voz…</div>
+<div id="stage">
+  <div id="sec">Listo</div>
+  <div id="cur">Pica «Grabar» o «Ensayar»</div>
+  <div id="nxt"></div>
+  <div id="bar"><div></div></div>
+</div>
+<div id="time"><span id="tNow">0:00</span><span id="tEnd">6:09</span></div>
+<div id="prog"><div></div></div>
+
+<div class="btns">
+  <button id="bRec">🎙️ Grabar</button>
+  <button id="bStop" class="hide">⏹ Detener</button>
+  <button id="bPrac">▶︎ Ensayar (sin grabar)</button>
+  <button id="bPause" disabled>⏸ Pausa</button>
+</div>
+
+<div id="take" class="hide">
+  <div><b id="takeName">Tu toma</b></div>
+  <audio id="takeAudio" controls playsinline></audio>
+  <div class="btns">
+    <button id="bAgain">↺ Volver a grabar</button>
+    <button id="bDl">⬇︎ Descargar</button>
+    <button id="bShare">📤 Guardar / Compartir</button>
+  </div>
+</div>
+<div id="msg"></div>
+<audio id="song" preload="auto" playsinline src="guia.mp3"></audio>
+</main>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var song=$('song'), cur=$('cur'), nxt=$('nxt'), sec=$('sec'), bar=$('bar'), barIn=bar.firstElementChild, msg=$('msg');
+var L=null, lineEls=[], curIdx=-2, mode='idle', stream=null, rec=null, chunks=[], recStart=0, offs=[], takeN=0, blob=null, fileName='', mime='';
+var LEAD=1.2;
+function fmt(t){t=Math.max(0,t|0);return (t/60|0)+':'+('0'+t%60).slice(-2)}
+fetch('lyrics.json').then(function(r){return r.json()}).then(function(j){L=j.lines;$('tEnd').textContent=fmt(j.end)});
+// source toggle
+Array.prototype.forEach.call(document.querySelectorAll('#seg button'),function(b){
+  b.onclick=function(){ if(mode!=='idle')return;
+    document.querySelectorAll('#seg button').forEach(function(x){x.classList.remove('on')}); b.classList.add('on');
+    song.src=b.getAttribute('data-src'); song.load(); };
+});
+function setSeg(dis){document.querySelectorAll('#seg button').forEach(function(x){x.disabled=dis})}
+function lineHTML(l){return l.syl.map(function(s,i){return '<span data-i="'+i+'">'+s[0].replace(/</g,'')+'</span>'+(s[3]?' ':'')}).join('')}
+function lineText(l){return l.syl.map(function(s){return s[0]+(s[3]?' ':'')}).join('').trim()}
+function render(t){
+  if(!L)return;
+  var n=L.length, i=-1;
+  for(var k=0;k<n;k++){ var th=L[k].syl[0][1]-LEAD; if(k>0){ var ps=L[k-1].syl; th=Math.max(th, ps[ps.length-1][1]+0.35); } if(th<=t) i=k; else break; }
+  // after a line ends, if next line is far, show instrumental state
+  var showLine=i;
+  if(i>=0){ var l=L[i], lend=l.syl[l.syl.length-1][2]; var ns=(i+1<n)?L[i+1].syl[0][1]:1e9; if(t>lend+1.0 && ns-t>LEAD+2.5) showLine=-1; }
+  var nextIdx = (showLine>=0)? showLine+1 : i+1;
+  if(showLine!==curIdx){
+    curIdx=showLine;
+    if(showLine>=0){ cur.innerHTML=lineHTML(L[showLine]); sec.textContent=L[showLine].sec; }
+    else { cur.innerHTML='♪'; sec.textContent= i<0?'Intro':(nextIdx>=n?'Final':(L[nextIdx].sec==='Final'&&L[i].sec!=='Final'?'Interludio':'Instrumental')); }
+    nxt.textContent = nextIdx<n ? lineText(L[nextIdx]) : '';
+    lineEls = showLine>=0 ? cur.querySelectorAll('span') : [];
+  }
+  if(showLine>=0){
+    var sy=L[showLine].syl;
+    for(var q=0;q<sy.length;q++){ var e=lineEls[q]; var st=t>=sy[q][2]?'done':(t>=sy[q][1]-0.03?'now':''); if(e.className!==st) e.className=st; }
+    bar.style.visibility='hidden';
+  } else if(nextIdx<n){
+    var from = i>=0 ? L[i].syl[L[i].syl.length-1][2] : 0, to=L[nextIdx].syl[0][1];
+    bar.style.visibility='visible'; barIn.style.width=Math.min(100,Math.max(0,(t-from)/(to-from)*100))+'%';
+  } else bar.style.visibility='hidden';
+  $('tNow').textContent=fmt(t); $('prog').firstElementChild.style.width=(song.duration? t/song.duration*100:0)+'%';
+}
+function loop(){
+  render(song.currentTime||0);
+  if(mode==='rec' && !song.paused && song.currentTime>0.05 && song.currentTime<8){ offs.push(performance.now()-song.currentTime*1000-recStart); }
+}
+setInterval(function(){ if(mode!=='idle') loop(); },40);
+var wake=null;
+function wakeOn(){ try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){wake=w}).catch(function(){}); }catch(e){} }
+function wakeOff(){ try{ wake&&wake.release(); }catch(e){} wake=null; }
+function pickMime(){ var c=['audio/mp4','audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
+  if(!window.MediaRecorder) return null; for(var i=0;i<c.length;i++){ try{ if(MediaRecorder.isTypeSupported(c[i])) return c[i]; }catch(e){} } return ''; }
+function ui(m){ mode=m; $('recb').classList.toggle('hide',m!=='rec');
+  $('bRec').classList.toggle('hide',m==='rec'); $('bStop').classList.toggle('hide',m!=='rec');
+  $('bPrac').disabled=(m==='rec'); $('bPrac').textContent = m==='prac' ? '⏹ Parar ensayo' : '▶︎ Ensayar (sin grabar)';
+  $('bPause').disabled=(m!=='prac'); setSeg(m!=='idle'); $('bRec').disabled=(m==='prac');
+}
+$('bRec').onclick=function(){
+  msg.textContent='';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ msg.textContent='Este navegador no permite grabar. Abre el link en Safari (iPhone) o Chrome.'; return; }
+  var m=pickMime(); if(m===null){ msg.textContent='Este navegador no permite grabar audio (actualiza iOS / usa Safari o Chrome).'; return; }
+  // unlock playback inside the tap
+  song.muted=true; var p=song.play(); if(p&&p.catch)p.catch(function(){});
+  var getMic = stream ? Promise.resolve(stream) : navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+  getMic.then(function(s){
+    stream=s; song.pause(); song.currentTime=0; song.muted=false;
+    mime=m; chunks=[]; offs=[];
+    try{ rec = mime ? new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:128000}) : new MediaRecorder(stream); }
+    catch(e){ rec=new MediaRecorder(stream); }
+    rec.ondataavailable=function(e){ if(e.data&&e.data.size) chunks.push(e.data); };
+    rec.onstop=finishTake;
+    rec.onstart=function(){ recStart=performance.now(); song.play(); };
+    rec.start(1000);
+    ui('rec'); curIdx=-2; wakeOn(); 
+  }).catch(function(e){ song.pause(); song.muted=false; msg.textContent='No se pudo usar el micrófono. Dale permiso en Ajustes > Safari > Micrófono y vuelve a intentar.'; });
+};
+function stopRec(){ if(rec&&rec.state!=='inactive') rec.stop(); song.pause(); }
+$('bStop').onclick=stopRec;
+song.addEventListener('ended',function(){ if(mode==='rec') stopRec(); else if(mode==='prac'){ ui('idle'); wakeOff(); } });
+function median(a){ if(!a.length) return 0; a=a.slice().sort(function(x,y){return x-y}); return a[a.length>>1]; }
+function finishTake(){
+  ui('idle'); wakeOff();
+  var off=Math.round(median(offs));
+  var type=(rec&&rec.mimeType)||mime||'audio/mp4';
+  var ext=/mp4/.test(type)?'m4a':(/ogg/.test(type)?'ogg':'webm');
+  blob=new Blob(chunks,{type:type.split(';')[0]});
+  takeN++;
+  var d=new Date(), stamp=d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'-'+('0'+d.getHours()).slice(-2)+('0'+d.getMinutes()).slice(-2);
+  fileName='OHolyNight_Solo_voz_Eli_toma'+takeN+'_'+stamp+'_inicio'+off+'ms.'+ext;
+  $('takeAudio').src=URL.createObjectURL(blob);
+  $('takeName').textContent='Toma '+takeN+' · '+fmt(song.currentTime)+' grabados';
+  $('take').classList.remove('hide');
+  msg.textContent='La pista empezó '+off+' ms después de iniciar la grabación (va en el nombre del archivo).';
+  cur.textContent='¡Listo! Escucha tu toma abajo'; nxt.textContent=''; sec.textContent='Grabación terminada'; bar.style.visibility='hidden';
+  $('take').scrollIntoView({behavior:'smooth'});
+}
+$('bAgain').onclick=function(){ $('take').classList.add('hide'); song.currentTime=0; render(0); $('bRec').click(); };
+$('bDl').onclick=function(){ if(!blob)return; var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fileName; document.body.appendChild(a); a.click(); a.remove(); };
+$('bShare').onclick=function(){
+  if(!blob) return;
+  var f; try{ f=new File([blob],fileName,{type:blob.type}); }catch(e){ f=null; }
+  if(f && navigator.canShare && navigator.canShare({files:[f]})){
+    navigator.share({files:[f],title:'Mi voz · O Holy Night'}).catch(function(e){ if(e&&e.name!=='AbortError'){ $('bDl').click(); } });
+  } else { $('bDl').click(); msg.textContent='Se descargó el archivo: '+fileName; }
+};
+$('bPrac').onclick=function(){
+  if(mode==='prac'){ song.pause(); ui('idle'); wakeOff(); return; }
+  song.currentTime=0; song.muted=false; var p=song.play(); if(p&&p.catch)p.catch(function(){ msg.textContent='Toca otra vez para reproducir.'; ui('idle'); });
+  ui('prac'); curIdx=-2; wakeOn(); 
+};
+$('bPause').onclick=function(){ if(song.paused){ song.play(); $('bPause').textContent='⏸ Pausa'; } else { song.pause(); $('bPause').textContent='▶︎ Seguir'; } };
+$('prog').onclick=function(e){ if(mode!=='prac'||!song.duration)return; var r=this.getBoundingClientRect(); song.currentTime=(e.clientX-r.left)/r.width*song.duration; curIdx=-2; };
+})();
+</script>
+</body>
+</html>
