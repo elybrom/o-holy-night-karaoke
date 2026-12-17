@@ -50,11 +50,11 @@ button:disabled{opacity:.45}
 <main>
 <h1>O Holy Night · Solo</h1>
 <p class="sub">Canta con la letra y graba tu voz</p>
-<div class="tip">🎧 <b>Ponte audífonos</b> para que solo se grabe tu voz (sin la pista). Al picar <b>Grabar</b>, la canción empieza desde el inicio con el click.</div>
+<div class="tip">🎧 <b>Ponte audífonos</b> para que solo se grabe tu voz (sin la pista). Al picar <b>Grabar</b>, la canción empieza desde el inicio.</div>
 
 <div class="seg" id="seg">
-  <button data-src="guia.mp3" class="on">Pista + click + melodía guía</button>
-  <button data-src="pista.mp3">Pista + click</button>
+  <button data-src="pista.mp3" class="on">Karaoke (piano)</button>
+  <button data-src="guia.mp3">Con voz guía + click</button>
 </div>
 
 <div id="recb" class="hide"><span class="dot"></span>Grabando tu voz…</div>
@@ -84,7 +84,7 @@ button:disabled{opacity:.45}
   </div>
 </div>
 <div id="msg"></div>
-<audio id="song" preload="auto" playsinline src="guia.mp3"></audio>
+<audio id="song" preload="auto" playsinline src="pista.mp3"></audio>
 </main>
 <script>
 (function(){
@@ -92,18 +92,21 @@ var $=function(id){return document.getElementById(id)};
 var song=$('song'), cur=$('cur'), nxt=$('nxt'), sec=$('sec'), bar=$('bar'), barIn=bar.firstElementChild, msg=$('msg');
 var L=null, lineEls=[], curIdx=-2, mode='idle', stream=null, rec=null, chunks=[], recStart=0, offs=[], takeN=0, blob=null, fileName='', mime='';
 var LEAD=1.2;
+var SHIFT={'pista.mp3':-3.0,'guia.mp3':0};
+var curSrc='pista.mp3';
 function fmt(t){t=Math.max(0,t|0);return (t/60|0)+':'+('0'+t%60).slice(-2)}
 fetch('lyrics.json').then(function(r){return r.json()}).then(function(j){L=j.lines;$('tEnd').textContent=fmt(j.end)});
 // source toggle
 Array.prototype.forEach.call(document.querySelectorAll('#seg button'),function(b){
   b.onclick=function(){ if(mode!=='idle')return;
     document.querySelectorAll('#seg button').forEach(function(x){x.classList.remove('on')}); b.classList.add('on');
-    song.src=b.getAttribute('data-src'); song.load(); };
+    curSrc=b.getAttribute('data-src'); song.src=curSrc; song.load(); };
 });
 function setSeg(dis){document.querySelectorAll('#seg button').forEach(function(x){x.disabled=dis})}
 function lineHTML(l){return l.syl.map(function(s,i){return '<span data-i="'+i+'">'+s[0].replace(/</g,'')+'</span>'+(s[3]?' ':'')}).join('')}
 function lineText(l){return l.syl.map(function(s){return s[0]+(s[3]?' ':'')}).join('').trim()}
 function render(t){
+  t=t-(SHIFT[curSrc]||0);
   if(!L)return;
   var n=L.length, i=-1;
   for(var k=0;k<n;k++){ var th=L[k].syl[0][1]-LEAD; if(k>0){ var ps=L[k-1].syl; th=Math.max(th, ps[ps.length-1][1]+0.35); } if(th<=t) i=k; else break; }
