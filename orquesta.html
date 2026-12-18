@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1220">
+<title>O Holy Night · Karaoke orquestal</title>
+<style>
+:root{--bg:#1b1220;--bg2:#261a2c;--card:#2e2036;--ink:#fbf3ea;--muted:#c9b3ad;--gold:#f6c56b;--gold2:#ffdf9e;--rose:#e79a8f;--line:#43304a;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 50% 0%,#3a2440 0%,var(--bg) 60%);}
+header{padding:calc(10px + env(safe-area-inset-top)) 14px 6px;text-align:center}
+header h1{margin:0;font-size:1.25rem;letter-spacing:.01em}
+header .sub{margin:2px 0 0;font-size:.8rem;color:var(--muted)}
+.secs{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 6px;scrollbar-width:none}
+.secs::-webkit-scrollbar{display:none}
+.secs button{flex:0 0 auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 13px;font-size:.86rem;font-weight:600}
+.secs button.on{background:var(--gold);color:#2a1a10;border-color:var(--gold)}
+.stage{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 16px 10px;position:relative;min-height:46vh}
+.seclabel{text-align:center;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--rose);min-height:1.1em;margin-bottom:8px}
+.prev{text-align:center;font-size:1.05rem;color:#8f7a86;min-height:1.5em;line-height:1.3;transition:opacity .2s}
+.cur{text-align:center;font-weight:800;line-height:1.22;margin:10px 0;font-size:clamp(1.9rem,8.2vw,3rem);letter-spacing:-.005em}
+.next{text-align:center;font-size:1.25rem;color:var(--muted);min-height:1.6em;line-height:1.3;font-weight:500}
+.next small{display:block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#8f7a86;margin-bottom:2px}
+.syl{color:#efe3da;transition:color .08s}
+.syl.done{color:var(--gold)}
+.syl.on{background:linear-gradient(90deg,var(--gold2) var(--p,0%),#efe3da var(--p,0%));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hold{display:inline-block}
+.count{text-align:center;pointer-events:none;display:none;margin:4px 0 2px}
+.count.show{display:block}
+.count .n{font-size:clamp(3.6rem,17vw,6rem);min-height:1em;font-weight:900;color:var(--gold);line-height:1;text-shadow:0 0 30px rgba(246,197,107,.45)}
+.count .lbl{font-size:1rem;color:var(--muted);margin-top:6px}
+.stage.counting .prev{visibility:hidden}
+.stage.counting .cur,.stage.counting .next{opacity:.3}
+.dots{display:none;justify-content:center;gap:10px;margin-top:12px;min-height:16px}
+.dots.show{display:flex}
+.dots i{width:14px;height:14px;border-radius:50%;background:#4a3650;transition:background .1s,transform .1s}
+.dots i.on{background:var(--gold);transform:scale(1.15)}
+.bar{padding:8px 14px 4px}
+.prog{position:relative;height:26px;display:flex;align-items:center}
+.prog input{width:100%;accent-color:var(--gold);height:26px;margin:0}
+.times{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums;padding:0 2px}
+.ctrls{display:flex;justify-content:center;align-items:center;gap:18px;padding:6px 14px calc(14px + env(safe-area-inset-bottom))}
+.ctrls button{border:none;border-radius:50%;background:var(--card);color:var(--ink);font-weight:700;width:64px;height:64px;font-size:.95rem;border:1px solid var(--line)}
+.ctrls button.play{width:86px;height:86px;background:var(--gold);color:#2a1a10;font-size:2rem;border:none;box-shadow:0 6px 22px rgba(246,197,107,.28)}
+.hint{text-align:center;font-size:.74rem;color:#8f7a86;padding:0 14px 8px}
+.err{display:none;text-align:center;color:#ffb4a8;font-size:.85rem;padding:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>O Holy Night · Karaoke</h1>
+  <p class="sub">Pista orquestal completa sin click · canta siguiendo la letra</p>
+</header>
+<nav class="secs" id="secs"></nav>
+<main class="stage" id="stage">
+  <div class="seclabel" id="seclabel"></div>
+  <div class="count" id="count"><div class="n" id="countN">3</div><div class="lbl" id="countL"></div></div>
+  <div class="prev" id="prev"></div>
+  <div class="cur" id="cur"></div>
+  <div class="next" id="next"></div>
+  <div class="dots" id="dots"></div>
+</main>
+<div class="err" id="err">No se pudo cargar el audio. Revisa tu conexión y recarga la página.</div>
+<div class="bar">
+  <div class="prog"><input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Posición"></div>
+  <div class="times"><span id="tnow">0:00</span><span id="tdur">6:08</span></div>
+</div>
+<div class="ctrls">
+  <button id="back" aria-label="Retroceder 5 segundos">−5 s</button>
+  <button id="play" class="play" aria-label="Reproducir">▶</button>
+  <button id="fwd" aria-label="Adelantar 5 segundos">+5 s</button>
+</div>
+<p class="hint">Usa audífonos para que la orquesta no entre al micrófono · toca una sección para ir directo ahí</p>
+<audio id="au" preload="auto" playsinline src="O_Holy_Night_Instrumental_Completo_SIN_CLICK.mp3"></audio>
+<script>
+var L=[{"sec": "Estrofa 1", "syl": [["Con", 20.0, 21.0, 1], ["qué", 21.0, 21.75, 1], ["ful-", 21.75, 22.0, 0], ["gor", 22.0, 23.75, 1], ["hoy", 23.75, 24.0, 1], ["bri-", 24.0, 24.75, 0], ["llan", 24.75, 25.0, 1], ["las", 25.0, 25.5, 1], ["es-", 25.5, 26.5, 0], ["tre-", 26.5, 28.0, 0], ["llas", 28.0, 28.5, 1]]}, {"sec": "Estrofa 1", "syl": [["es", 29.0, 29.333, 1], ["no-", 29.333, 29.667, 0], ["che", 29.667, 30.0, 1], ["san-", 30.0, 31.0, 0], ["ta", 31.0, 31.75, 1], ["pues", 31.75, 32.0, 1], ["Cris-", 32.0, 33.0, 0], ["to", 33.0, 33.5, 1], ["na-", 33.5, 34.5, 0], ["ció", 34.5, 37.0, 1]]}, {"sec": "Estrofa 1", "syl": [["Vi-", 38.0, 39.0, 0], ["vió", 39.0, 39.75, 1], ["el", 39.75, 40.0, 1], ["mun-", 40.0, 41.0, 0], ["do", 41.0, 41.75, 1], ["en e-", 41.75, 42.0, 0], ["rro-", 42.0, 42.75, 0], ["res", 42.75, 43.0, 1], ["y", 43.0, 43.5, 1], ["ti-", 43.5, 44.0, 0], ["nie-", 44.0, 46.0, 0], ["blas", 46.0, 46.5, 1]]}, {"sec": "Estrofa 1", "syl": [["más", 47.0, 47.333, 1], ["al", 47.333, 47.667, 1], ["ve-", 47.667, 48.0, 0], ["nir", 48.0, 49.0, 1], ["Cris-", 49.5, 49.75, 0], ["to", 49.75, 50.0, 1], ["tra-", 50.0, 51.0, 0], ["jo", 51.0, 51.5, 1], ["la", 51.5, 52.0, 1], ["luz", 52.0, 54.0, 1]]}, {"sec": "Estrofa 1", "syl": [["Re-", 55.5, 56.0, 0], ["go-", 56.0, 57.0, 0], ["ci-", 57.0, 58.0, 0], ["ja-", 58.0, 59.0, 0], ["os", 59.0, 60.0, 1], ["pue-", 60.0, 60.75, 0], ["blos", 60.75, 61.0, 1], ["y", 61.0, 61.75, 1], ["na-", 61.75, 62.0, 0], ["cio-", 62.0, 63.0, 0], ["nes", 63.0, 63.5, 1]]}, {"sec": "Estrofa 1", "syl": [["de", 63.75, 64.0, 1], ["ver", 64.0, 65.0, 1], ["que", 65.0, 66.0, 1], ["lle-", 66.0, 67.0, 0], ["ga", 67.0, 67.75, 1], ["un", 67.75, 68.0, 1], ["nue-", 68.0, 68.75, 0], ["vo", 68.75, 69.0, 1], ["dí-", 69.0, 69.75, 0], ["a", 69.75, 70.0, 1]]}, {"sec": "Estrofa 1", "syl": [["hoy", 70.0, 71.0, 1], ["dad-", 72.0, 75.333, 0], ["le", 75.333, 75.667, 1], ["lo-", 75.667, 76.0, 0], ["or", 76.0, 78.5, 1]]}, {"sec": "Estrofa 1", "syl": [["o-", 79.0, 80.0, 0], ["íd", 80.0, 82.0, 1], ["ce-", 82.0, 82.667, 0], ["les-", 82.667, 83.0, 0], ["tes", 83.0, 83.75, 1], ["vo-", 83.75, 84.0, 0], ["ces", 84.0, 86.0, 1]]}, {"sec": "Estrofa 1", "syl": [["oh", 86.0, 86.5, 1], ["no-", 87.333, 88.0, 0], ["che", 88.0, 91.75, 1], ["di-", 91.75, 92.0, 0], ["vi-", 92.0, 94.0, 0], ["na", 94.0, 94.5, 1], ["en", 95.333, 96.0, 1]]}, {"sec": "Estrofa 1", "syl": [["que", 96.0, 98.5, 1], ["na-", 99.0, 99.333, 0], ["ció", 99.333, 99.667, 1], ["Je-", 99.667, 100.0, 0], ["sús", 100.0, 102.5, 1]]}, {"sec": "Estrofa 1", "syl": [["se-", 103.0, 104.0, 0], ["rá", 104.0, 107.75, 1], ["de a-", 107.75, 108.0, 0], ["mor", 108.0, 111.0, 1], ["de", 111.0, 112.0, 1], ["paz", 112.0, 114.0, 1], ["y", 114.5, 115.0, 1], ["sin", 115.0, 115.75, 1], ["i-", 115.75, 116.0, 0], ["gual", 116.0, 121.0, 1]]}, {"sec": "Estrofa 2 (con coro)", "syl": [["Guia-", 124.0, 125.0, 0], ["dos", 125.0, 125.75, 1], ["por", 125.75, 126.0, 1], ["luz", 126.0, 127.5, 1], ["de es-", 127.75, 128.0, 0], ["tre-", 128.0, 128.5, 0], ["llas", 128.5, 129.0, 1], ["ru-", 129.0, 129.5, 0], ["ti-", 129.5, 130.0, 0], ["lan-", 130.0, 132.0, 0], ["tes", 132.0, 132.5, 1]]}, {"sec": "Estrofa 2 (con coro)", "syl": [["i-", 132.75, 133.0, 0], ["re-", 133.0, 133.75, 0], ["mos", 133.75, 134.0, 1], ["has-", 134.0, 135.0, 0], ["ta", 135.0, 135.5, 1], ["el", 135.5, 136.0, 1], ["ni-", 136.0, 137.0, 0], ["ño", 137.0, 137.75, 1], ["Je-", 137.75, 138.0, 0], ["sús", 138.0, 141.0, 1]]}, {"sec": "Estrofa 2 (con coro)", "syl": [["A-", 142.0, 143.0, 0], ["sí", 143.0, 143.5, 1], ["los", 143.5, 144.0, 1], ["ma-", 144.0, 145.0, 0], ["gos", 145.0, 145.75, 1], ["gui-", 145.75, 146.0, 0], ["a-", 146.0, 146.5, 0], ["dos", 146.5, 147.0, 1], ["por", 147.0, 147.5, 1], ["la es-", 147.5, 148.0, 0], ["tre-", 148.0, 150.0, 0], ["lla", 150.0, 150.75, 1]]}, {"sec": "Estrofa 2 (con coro)", "syl": [["des-", 150.75, 151.0, 0], ["de el", 151.0, 151.5, 1], ["o-", 151.5, 152.0, 0], ["rien-", 152.0, 153.0, 0], ["te", 153.0, 153.5, 1], ["lle-", 153.5, 154.0, 0], ["ga-", 154.0, 154.5, 0], ["ron", 154.5, 155.0, 1], ["a", 155.0, 155.75, 1], ["Je-", 155.75, 156.0, 0], ["sús", 156.0, 159.0, 1]]}, {"sec": "Estrofa 2", "syl": [["al", 159.5, 160.0, 1], ["Rey", 160.0, 161.0, 1], ["de", 161.0, 162.0, 1], ["Re-", 162.0, 163.0, 0], ["yes", 163.0, 164.0, 1], ["en u-", 164.0, 164.75, 0], ["na", 164.75, 165.0, 1], ["po-", 165.0, 165.75, 0], ["bre", 165.75, 166.0, 1], ["cu-", 166.0, 167.0, 0], ["na", 167.0, 167.5, 1]]}, {"sec": "Estrofa 2", "syl": [["na-", 167.75, 168.0, 0], ["ció", 168.0, 169.0, 1], ["cual", 169.0, 170.0, 1], ["hom-", 170.0, 171.0, 0], ["bre", 171.0, 171.75, 1], ["y", 171.75, 172.0, 1], ["nues-", 172.0, 172.75, 0], ["tro a-", 172.75, 173.0, 0], ["mi-", 173.0, 173.75, 0], ["go", 173.75, 174.0, 1]]}, {"sec": "Estrofa 2", "syl": [["es", 174.0, 175.0, 1], ["co-", 176.0, 179.333, 0], ["no-", 179.333, 179.667, 0], ["ce-", 179.667, 180.0, 0], ["dor", 180.0, 182.5, 1], ["de", 183.0, 184.0, 1], ["nues-", 184.0, 186.0, 0], ["tros", 186.0, 186.667, 1], ["co-", 186.667, 187.0, 0], ["ra-", 187.0, 187.75, 0], ["zo-", 187.75, 188.0, 0], ["nes", 188.0, 190.0, 1]]}, {"sec": "Estrofa 2", "syl": [["he", 190.0, 190.5, 1], ["a-", 191.333, 191.667, 0], ["quí", 191.667, 195.75, 1], ["la es-", 195.75, 196.0, 0], ["tre-", 196.0, 198.0, 0], ["lla", 198.0, 198.5, 1]]}, {"sec": "Estrofa 2", "syl": [["pos-", 199.333, 200.0, 0], ["tra-", 200.0, 202.5, 0], ["dos", 203.0, 203.333, 1], ["a-", 203.333, 203.667, 0], ["do-", 203.667, 204.0, 0], ["rad", 204.0, 206.5, 1]]}, {"sec": "Estrofa 2", "syl": [["he a-", 207.0, 208.0, 0], ["quí", 208.0, 211.75, 1], ["el", 211.75, 212.0, 1], ["Rey", 212.0, 215.0, 1]]}, {"sec": "Estrofa 2", "syl": [["pos-", 215.0, 216.0, 0], ["tra-", 216.0, 218.0, 0], ["dos", 218.5, 219.0, 1], ["a-", 219.0, 219.75, 0], ["do-", 219.75, 220.0, 0], ["rad", 220.0, 223.843, 1]]}, {"sec": "Final", "syl": [["Oh", 266.978, 269.227, 1], ["co-", 269.227, 272.56, 0], ["no-", 272.56, 272.894, 0], ["ce-", 272.894, 273.227, 0], ["dor", 273.227, 276.227, 1]]}, {"sec": "Final", "syl": [["de", 276.227, 277.227, 1], ["nues-", 277.227, 279.977, 0], ["tros", 279.977, 280.227, 1], ["co-", 280.227, 280.977, 0], ["ra-", 280.977, 281.227, 0], ["zo-", 281.227, 283.227, 0], ["nes", 283.227, 284.727, 1]]}, {"sec": "Final", "syl": [["he a-", 284.727, 285.227, 0], ["quí", 285.227, 288.727, 1], ["el", 288.727, 289.227, 1], ["Rey", 289.227, 292.227, 1]]}, {"sec": "Final", "syl": [["pos-", 292.227, 293.227, 0], ["tra-", 293.227, 295.727, 0], ["dos", 295.727, 296.227, 1], ["a-", 296.227, 296.977, 0], ["do-", 296.977, 297.227, 0], ["rad", 297.227, 300.227, 1]]}, {"sec": "Final", "syl": [["he", 300.227, 300.977, 1], ["a-", 300.977, 301.227, 0], ["quí", 301.227, 304.227, 1], ["el", 304.727, 305.227, 1], ["Rey", 305.227, 308.227, 1]]}, {"sec": "Final", "syl": [["pos-", 308.227, 309.227, 0], ["tra-", 309.227, 311.227, 0], ["dos", 311.727, 312.227, 1], ["a-", 312.227, 312.727, 0], ["do-", 312.727, 313.227, 0], ["rad", 313.227, 316.227, 1]]}, {"sec": "Final", "syl": [["di-", 316.727, 317.227, 0], ["vi-", 317.227, 320.727, 0], ["na", 320.727, 321.227, 1], ["no-", 321.227, 324.227, 0], ["che", 324.227, 331.227, 1]]}, {"sec": "Final", "syl": [["di-", 332.227, 333.227, 0], ["vi-", 333.227, 333.727, 0], ["na", 333.727, 334.227, 1], ["no-", 334.227, 334.727, 0], ["che", 334.727, 338.227, 1]]}, {"sec": "Final", "syl": [["na-", 339.227, 340.227, 0], ["ció", 340.227, 341.227, 1], ["Je-", 341.227, 342.227, 0], ["sús", 342.227, 345.227, 1]]}];
+var SECS=[["Intro",0],["Estrofa 1",20],["Estrofa 2 con coro",124],["Estrofa 2",159.5],["Interludio",224],["Final",266.98]];
+var au=document.getElementById('au'), $=function(id){return document.getElementById(id)};
+function fmt(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+(t%60<10?'0':'')+(t%60)}
+function txt(l){return l.syl.map(function(s){return s[0].replace(/-/g,'')+(s[3]?' ':'')}).join('').trim()}
+// build line DOM
+var lineEls=L.map(function(l){
+  var d=document.createElement('span'), els=[];
+  l.syl.forEach(function(s){
+    var sp=document.createElement('span'); sp.className='syl';
+    var t=s[0].replace(/-/g,'');
+    sp.textContent=t; d.appendChild(sp);
+    if(s[3]) d.appendChild(document.createTextNode(' '));
+    els.push(sp);
+  });
+  return {d:d,els:els,start:l.syl[0][1],end:l.syl[l.syl.length-1][2]};
+});
+// entries that follow a long instrumental gap (>= 8 s) get a countdown
+var entries=[];
+lineEls.forEach(function(l,i){var gapStart=i?lineEls[i-1].end:0; if(l.start-gapStart>=2.5) entries.push({i:i,t:l.start,from:gapStart});});
+// section buttons
+var secBox=$('secs');
+var LBL=["0:00","0:20","2:04","2:40","3:44","4:27"];
+SECS.forEach(function(s,k){
+  var b=document.createElement('button'); b.textContent=s[0]+' ('+LBL[k]+')'; b.dataset.k=k;
+  b.onclick=function(){ seekTo(s[1]); if(au.paused) au.play().catch(function(){}); };
+  secBox.appendChild(b);
+});
+function seekTo(t){ try{au.currentTime=Math.max(0,Math.min(t,(au.duration||1e9)-0.05));}catch(e){} shown=-2; tick(); }
+$('back').onclick=function(){seekTo(au.currentTime-5)};
+$('fwd').onclick=function(){seekTo(au.currentTime+5)};
+$('play').onclick=function(){ if(au.paused) au.play().catch(function(){$('err').style.display='block'}); else au.pause(); };
+au.onplay=function(){$('play').textContent='❚❚'; lock(true)};
+au.onpause=function(){$('play').textContent='▶'; lock(false)};
+au.onended=function(){$('play').textContent='▶'; lock(false)};
+au.onerror=function(){$('err').style.display='block'};
+au.onloadedmetadata=function(){$('tdur').textContent=fmt(au.duration)};
+var seeking=false, sk=$('seek');
+sk.oninput=function(){seeking=true; if(au.duration) au.currentTime=sk.value/1000*au.duration; tick();};
+sk.onchange=function(){seeking=false};
+var wl=null;
+function lock(on){ try{ if(on && 'wakeLock' in navigator){navigator.wakeLock.request('screen').then(function(w){wl=w}).catch(function(){})} else if(wl){wl.release(); wl=null} }catch(e){} }
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible' && !au.paused) lock(true); });
+var shown=-2, lastSec=-1;
+function setLine(i){
+  if(i===shown) return; shown=i;
+  var cur=$('cur'); cur.innerHTML='';
+  if(i>=0 && i<L.length){ cur.appendChild(lineEls[i].d); }
+  else if(i>=L.length){ cur.textContent='♪'; }
+  $('prev').textContent = (i>0 && i<=L.length) ? txt(L[i-1]) : '';
+  var nx=$('next'); nx.innerHTML='';
+  if(i+1<L.length && i>=-1){ var s=document.createElement('small'); s.textContent='Sigue'; nx.appendChild(s); nx.appendChild(document.createTextNode(txt(L[i+1]))); }
+}
+function tick(){
+  var t=au.currentTime||0;
+  var disp;
+  if(t < lineEls[0].start-1.0) disp=-1;
+  else {
+    disp=0;
+    for(var k=0;k<lineEls.length;k++){
+      var sw = (k>0 && lineEls[k].start-lineEls[k-1].end<=6) ? Math.max(lineEls[k].start-1.0, lineEls[k-1].end) : lineEls[k].start-1.0;
+      if(t>=sw) disp=k; else break;
+    }
+    if(disp===lineEls.length-1 && t>lineEls[disp].end+3) disp=lineEls.length;
+  }
+  if(disp<0){ setLine(-1); $('cur').textContent=''; $('prev').textContent=''; var nx2=$('next'); nx2.innerHTML=''; var sm=document.createElement('small'); sm.textContent='Prepárate'; nx2.appendChild(sm); nx2.appendChild(document.createTextNode(txt(L[0]))); }
+  else setLine(disp);
+  // highlight syllables of displayed line
+  if(disp>=0 && disp<lineEls.length){
+    var le=lineEls[disp], sy=L[disp].syl;
+    for(var j=0;j<sy.length;j++){
+      var el=le.els[j], a=sy[j][1], b=sy[j][2];
+      el.classList.remove('on','done');
+      if(t>=b) el.classList.add('done');
+      else if(t>=a){ el.classList.add('on'); el.style.setProperty('--p', Math.round((t-a)/Math.max(0.05,b-a)*100)+'%'); }
+    }
+  }
+  // countdown
+  var cd=null;
+  for(var e=0;e<entries.length;e++){ var en=entries[e]; if(t>=en.from+0.3 && t<en.t && en.t-t<=6.2) cd=en; }
+  var c=$('count');
+  if(cd){
+    var rem=cd.t-t, n=Math.ceil(rem);
+    $('countN').textContent = n>3 ? '♪' : n;
+    c.classList.add('show'); $('dots').classList.add('show'); $('stage').classList.add('counting');
+    $('countL').textContent = 'Entra: “'+txt(L[cd.i])+'”';
+    var dd=$('dots').children; for(var q=0;q<3;q++) dd[q].classList.toggle('on', rem<=3-q);
+  } else { c.classList.remove('show'); $('dots').classList.remove('show'); $('stage').classList.remove('counting'); var dd2=$('dots').children; for(var q3=0;q3<3;q3++) dd2[q3].classList.remove('on'); }
+  // section label + active button
+  var sk2=0; for(var s2=0;s2<SECS.length;s2++) if(t>=SECS[s2][1]-0.05) sk2=s2;
+  if(sk2!==lastSec){ lastSec=sk2; $('seclabel').textContent=SECS[sk2][0]; var bs=secBox.children; for(var b2=0;b2<bs.length;b2++) bs[b2].classList.toggle('on',b2===sk2); var ab=bs[sk2]; if(ab&&ab.scrollIntoView) ab.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'}); }
+  var last=lineEls[lineEls.length-1].end;
+  if(t>=last && lastSec===SECS.length-1) $('seclabel').textContent='Cierre instrumental';
+  if(t>=224 && t<266.98 && lastSec===4) $('seclabel').textContent='Interludio orquestal';
+  $('tnow').textContent=fmt(t);
+  if(!seeking && au.duration) sk.value=Math.round(t/au.duration*1000);
+  requestAnimationFrame(tick);
+}
+for(var z=0;z<3;z++){ $('dots').appendChild(document.createElement('i')); }
+setLine(-2); tick();
+</script>
+</body>
+</html>
